@@ -2,7 +2,7 @@ substitutions:
   device_name: eth-dongle-pro
   device_description: "Ethernet P1 Dongle Pro+"
   friendly_name: Ethernet P1 Dongle Pro+
-  prj_version: "2026.10.1"
+  prj_version: "2026.12.1"
 
 esphome:
   name: ${device_name}
@@ -22,7 +22,7 @@ esphome:
         - output.turn_on: status_led_output
         - delay: 250ms
         - output.turn_off: status_led_output
-        - delay: 150ms
+        - delay: 200ms
         - output.turn_on: status_led_output
         - delay: 250ms
         - script.execute: show_ethernet_status
@@ -30,8 +30,7 @@ esphome:
 esp32:
   board: esp32-c3-devkitm-1
   framework:
-    type: arduino
-#     type: esp-idf
+    type: esp-idf
           
 ethernet:
   id: ethernet_connection
@@ -100,10 +99,10 @@ uart:
       number: 0
       inverted: true
     baud_rate: 115200 #v4 & 5 smart meter
-#     baud_rate: 9600 #v2 smart meter
-#     data_bits: 7 #v2 smart meter
-#     parity: EVEN #v2 smart meter
-#     stop_bits: 1 #v2 smart meter
+#     baud_rate: 9600 #v2 smart meter in NL
+#     data_bits: 7 #v2 smart meter in NL
+#     parity: EVEN #v2 smart meter in NL
+#     stop_bits: 1 #v2 smart meter in NL
     rx_buffer_size: 2400
   - id: p1_bridge_uart
     tx_pin:
@@ -117,7 +116,7 @@ dsmr:
  max_telegram_length: 2400
 #  gas_mbus_id: 2 //change mbus position of gas meter
  water_mbus_id: 2
-#  crc_check: false #dsmr2
+#  crc_check: false #dsmr2 in NL
 
 button:  
   - platform: restart
@@ -301,6 +300,9 @@ text_sensor:
         name: "Gas meter ID"
 #     equipment_id:
 #         name: "Smart meter ID"
+    electricity_tariff:
+      id: electricity_tariff
+      name: "Current tariff"
   - platform: version
     name: "_ESPHome Version"
     hide_timestamp: true
