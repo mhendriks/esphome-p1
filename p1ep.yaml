@@ -302,6 +302,7 @@ text_sensor:
 #     equipment_id:
 #         name: "Smart meter ID"
     electricity_tariff:
+      id: electricity_tariff
       name: "Current tariff"
   - platform: version
     name: "_ESPHome Version"
