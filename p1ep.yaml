@@ -9,7 +9,6 @@ esphome:
   comment: "${device_description}" 
   platformio_options:
     upload_speed: 1500000
-    board_build.flash_mode: dio
     
   project: 
     name: "smartstuff.eth_dongle_pro"
@@ -29,8 +28,11 @@ esphome:
 
 esp32:
   board: esp32-c3-devkitm-1
+  flash_mode: dio
   framework:
     type: esp-idf
+    advanced:
+      flash_chip: generic
           
 ethernet:
   id: ethernet_connection
