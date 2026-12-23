@@ -1,16 +1,127 @@
-name: Build and Publish ESPHome firmware and website for Dongles
+name: Build and publish ESPHome dongles
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+    paths:
+      - p1ep.yaml
+      - p1-dongle-pro.yaml
+      - p1-dongle-pro-smr2_2.yaml
+      - eth-dongle-pro.yaml
+      - .github/workflows/publish.yml
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Firmware to publish
+        type: choice
+        options: [p1ep, p1-dongle-pro, p1-dongle-pro-smr2, eth-dongle-pro]
+        default: p1ep
+        required: true
+
+permissions:
+  contents: read
 
 jobs:
   build:
-    uses: esphome/workflows/.github/workflows/publish.yml@main
-    with:
-      # CHANGEME: Set the filenames of your config files here:
-      #files: p1-dongle.yaml,p1-dongle-smr2_2.yaml,waterlezer.yaml, p1-dongle-pro.yaml, p1-dongle-pro-smr2_2.yaml
-      files: p1-dongle-pro.yaml, p1-dongle-pro-smr2_2.yaml, eth-dongle-pro.yaml
-      # CHANGEME: Set the name of your project here:
-      name: P1 Dongles Pro
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {model: p1ep, file: p1ep.yaml}
+          - {model: p1-dongle-pro, file: p1-dongle-pro.yaml}
+          - {model: p1-dongle-pro-smr2, file: p1-dongle-pro-smr2_2.yaml}
+          - {model: eth-dongle-pro, file: eth-dongle-pro.yaml}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select changed model or manual request
+        id: select
+        env:
+          MODEL: ${{ matrix.model }}
+          FILE: ${{ matrix.file }}
+          REQUEST: ${{ inputs.model }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -eu
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            [ "$REQUEST" = "$MODEL" ] || exit 0
+          else
+            paths=("$FILE")
+            if [ "$MODEL" = p1ep ]; then paths+=(.github/workflows/publish.yml); fi
+            git diff --name-only "$BEFORE" "$GITHUB_SHA" -- "${paths[@]}" > changed.txt
+            [ -s changed.txt ] || exit 0
+          fi
+          echo 'build=true' >> "$GITHUB_OUTPUT"
+      - uses: esphome/build-action@v8.2.0
+        if: steps.select.outputs.build == 'true'
+        id: firmware
+        with:
+          version: '2026.12.2'
+          yaml-file: ${{ matrix.file }}
+          complete-manifest: true
+      - name: Verify binaries and keep URLs distinct for each model
+        if: steps.select.outputs.build == 'true'
+        env:
+          MODEL: ${{ matrix.model }}
+          BUILD: ${{ steps.firmware.outputs.name }}
+          VERSION: ${{ steps.firmware.outputs.project-version }}
+        run: |
+          python3 - <<'PY'
+          import os, json, hashlib, shutil
+          from pathlib import Path
+          model = os.environ['MODEL']
+          root = Path(os.environ['BUILD'])
+          doc = json.loads((root / 'manifest.json').read_text())
+          assert doc['version'] == os.environ['VERSION'] and doc['version']
+          build, = doc['builds']
+          assert build['chipFamily'] == 'ESP32-C3'
+          if model == 'p1ep':
+              doc['name'] = 'Smartstuff Ethernet P1 Dongle Pro+'
+          # Both Ethernet boards use eth-dongle-pro as their node name.
+          dest = Path('site') / model / os.environ['GITHUB_SHA']
+          dest.mkdir(parents=True)
+          for item in [build['ota'], *build['parts']]:
+              src = root / Path(item['path']).name
+              data = src.read_bytes()
+              assert data[0] == 0xE9
+              if item is build['ota']:
+                  assert src.name.endswith('.ota.bin')
+                  assert hashlib.md5(data).hexdigest() == item['md5']
+              shutil.copyfile(src, dest / src.name)
+              item['path'] = str((dest / src.name).relative_to('site'))
+          (Path('site') / (model + '-manifest.json')).write_text(json.dumps(doc, indent=2) + '\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: steps.select.outputs.build == 'true'
+        with:
+          name: site-${{ matrix.model }}
+          path: site/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: site-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/site
+      - name: Update only the selected manifests and firmware on gh-pages
+        run: |
+          set -eu
+          cd "$GITHUB_WORKSPACE"
+          cp -R "$RUNNER_TEMP/site/." .
+          git add -f -- .
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish ESPHome firmware from $GITHUB_SHA"
+          git push origin HEAD:gh-pages
