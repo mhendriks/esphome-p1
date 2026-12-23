@@ -2,15 +2,15 @@ substitutions:
   device_name: eth-dongle-pro
   device_description: "Ethernet P1 Dongle Pro+"
   friendly_name: Ethernet P1 Dongle Pro+
-  prj_version: "2026.12.1"
+  prj_version: "2026.12.2"
 
 esphome:
   name: ${device_name}
-  comment: "${device_description}" 
+  comment: "${device_description}"
   platformio_options:
     upload_speed: 1500000
-    
-  project: 
+
+  project:
     name: "smartstuff.eth_dongle_pro"
     version: ${prj_version}
   on_boot:
@@ -33,7 +33,7 @@ esp32:
     type: esp-idf
     advanced:
       flash_chip: generic
-          
+
 ethernet:
   id: ethernet_connection
   type: W5500
@@ -50,12 +50,29 @@ ethernet:
   on_disconnect:
     then:
       - script.execute: show_ethernet_status
-    
+
 ota:
-  platform: esphome
-  
+  - platform: esphome
+    id: esphome_ota
+  - platform: http_request
+    id: firmware_ota
+
+http_request:
+  id: firmware_http
+  verify_ssl: true
+  timeout: 15s
+
+# Only the ESPHome build for the Ethernet P1 Dongle Pro+ (P1EP).
+# Check for updates, leaving installation to the user.
+update:
+  - platform: http_request
+    id: p1ep_firmware
+    name: "Firmware"
+    source: https://raw.githubusercontent.com/mhendriks/esphome-p1/p1ep-ota/manifest.json
+    update_interval: 6h
+
 web_server:
-    
+
 dashboard_import:
   package_import_url: github://mhendriks/esphome-p1/p1ep.yaml@main
 
@@ -94,7 +111,7 @@ script:
             - output.turn_on: status_led_output
       - delay: 75ms
       - script.execute: show_ethernet_status
-  
+
 uart:
   - id: p1_uart
     rx_pin:
@@ -110,7 +127,7 @@ uart:
     tx_pin:
       number: 7
     baud_rate: 115200
-    
+
 dsmr:
  id: dsmr_instance
  uart_id: p1_uart
@@ -120,7 +137,7 @@ dsmr:
  water_mbus_id: 2
 #  crc_check: false #dsmr2 in NL
 
-button:  
+button:
   - platform: restart
     name: "_Restart device"
     id: reboot
@@ -135,7 +152,7 @@ output:
       number: 8
       inverted: true
       ignore_strapping_warning: true
-    
+
 binary_sensor:
   - platform: gpio
     pin:
@@ -145,6 +162,7 @@ binary_sensor:
       mode:
         input: true
         pullup: true
+    id: push_button
     name: _PushButton
     filters:
       - delayed_on: 20ms
@@ -170,18 +188,23 @@ sensor:
 # #      name: "Energy Produced Luxembourg"
 # #      state_class: total_increasing
     energy_delivered_tariff1:
+      id: p1_energy_delivered_tariff1
       name: "Energy Consumed Tariff 1"
       state_class: total_increasing
     energy_delivered_tariff2:
+      id: p1_energy_delivered_tariff2
       name: "Energy Consumed Tariff 2"
       state_class: total_increasing
     energy_returned_tariff1:
+      id: p1_energy_returned_tariff1
       name: "Energy Produced Tariff 1"
       state_class: total_increasing
     energy_returned_tariff2:
+      id: p1_energy_returned_tariff2
       name: "Energy Produced Tariff 2"
       state_class: total_increasing
     power_delivered:
+      id: p1_power_delivered
       name: "Power Consumed"
       unit_of_measurement: "W"
       state_class: "measurement"
@@ -189,6 +212,7 @@ sensor:
       filters:
         - multiply: 1000
     power_returned:
+      id: p1_power_returned
       name: "Power Produced"
       unit_of_measurement: "W"
       state_class: "measurement"
@@ -196,24 +220,33 @@ sensor:
       filters:
         - multiply: 1000
     electricity_failures:
+      id: p1_electricity_failures
       name: "Electricity Failures"
       icon: mdi:alert
     electricity_long_failures:
+      id: p1_electricity_long_failures
       name: "Long Electricity Failures"
       icon: mdi:alert
     voltage_l1:
+      id: p1_voltage_l1
       name: "Voltage Phase 1"
     voltage_l2:
+      id: p1_voltage_l2
       name: "Voltage Phase 2"
     voltage_l3:
+      id: p1_voltage_l3
       name: "Voltage Phase 3"
     current_l1:
+      id: p1_current_l1
       name: "Current Phase 1"
     current_l2:
+      id: p1_current_l2
       name: "Current Phase 2"
     current_l3:
+      id: p1_current_l3
       name: "Current Phase 3"
     power_delivered_l1:
+      id: p1_power_delivered_l1
       name: "Power Consumed Phase 1"
       unit_of_measurement: "W"
       state_class: "measurement"
@@ -221,6 +254,7 @@ sensor:
       filters:
         - multiply: 1000
     power_delivered_l2:
+      id: p1_power_delivered_l2
       name: "Power Consumed Phase 2"
       unit_of_measurement: "W"
       state_class: "measurement"
@@ -228,6 +262,7 @@ sensor:
       filters:
         - multiply: 1000
     power_delivered_l3:
+      id: p1_power_delivered_l3
       name: "Power Consumed Phase 3"
       unit_of_measurement: "W"
       state_class: "measurement"
@@ -235,6 +270,7 @@ sensor:
       filters:
         - multiply: 1000
     power_returned_l1:
+      id: p1_power_returned_l1
       name: "Power Produced Phase 1"
       unit_of_measurement: "W"
       state_class: "measurement"
@@ -242,6 +278,7 @@ sensor:
       filters:
         - multiply: 1000
     power_returned_l2:
+      id: p1_power_returned_l2
       name: "Power Produced Phase 2"
       unit_of_measurement: "W"
       state_class: "measurement"
@@ -249,6 +286,7 @@ sensor:
       filters:
         - multiply: 1000
     power_returned_l3:
+      id: p1_power_returned_l3
       name: "Power Produced Phase 3"
       unit_of_measurement: "W"
       state_class: "measurement"
@@ -256,31 +294,40 @@ sensor:
       filters:
         - multiply: 1000
     gas_delivered:
+      id: p1_gas_delivered
       name: "Gas Consumed"
       state_class: total_increasing
     water_delivered:
+      id: p1_water_delivered
       name: Water delivered
       state_class: total_increasing
 #for Belgium users
     gas_delivered_be:
+      id: p1_gas_delivered_be
       name: "Gas Consumed Belgium"
       state_class: total_increasing
     active_energy_import_current_average_demand:
+      id: p1_active_energy_import_current_average_demand
       name: "Current Average Demand"
     active_energy_import_maximum_demand_running_month:
+      id: p1_active_energy_import_maximum_demand_running_month
       name: "Maximum Month Demand"
     active_energy_import_maximum_demand_last_13_months:
-      name: "13 Month Maximum Quarterly Demand"      
+      id: p1_active_energy_import_maximum_demand_last_13_months
+      name: "13 Month Maximum Quarterly Demand"
   - platform: uptime
+    id: device_uptime
     name: "_Uptime"
-      
+
 text_sensor:
   - platform: debug
     reset_reason:
+      id: p1_reset_reason
       name: "_Reset Reason"
       entity_category: diagnostic
   - platform: dsmr
     telegram:
+      id: p1_telegram
       name: "telegram"
       disabled_by_default: true
       on_value:
@@ -295,10 +342,13 @@ text_sensor:
 #     identification:
 #       name: "DSMR Identification"
     p1_version:
+      id: p1_p1_version
       name: "DSMR Version"
     p1_version_be:
+      id: p1_p1_version_be
       name: "DSMR Version Belgium"
     gas_equipment_id:
+        id: p1_gas_equipment_id
         name: "Gas meter ID"
 #     equipment_id:
 #         name: "Smart meter ID"
@@ -306,5 +356,6 @@ text_sensor:
       id: electricity_tariff
       name: "Current tariff"
   - platform: version
+    id: esphome_version_text
     name: "_ESPHome Version"
     hide_timestamp: true
