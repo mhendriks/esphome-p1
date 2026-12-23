@@ -68,7 +68,7 @@ update:
   - platform: http_request
     id: p1ep_firmware
     name: "Firmware"
-    source: https://raw.githubusercontent.com/mhendriks/esphome-p1/p1ep-ota/manifest.json
+    source: https://raw.githubusercontent.com/mhendriks/esphome-p1/gh-pages/p1ep-manifest.json
     update_interval: 6h
 
 web_server:
