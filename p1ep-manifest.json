@@ -1,0 +1,25 @@
+{
+  "$schema": "https://esphome.github.io/esp-web-tools/manifest.schema.json",
+  "name": "Smartstuff Ethernet P1 Dongle Pro+",
+  "version": "2026.12.2",
+  "home_assistant_domain": "esphome",
+  "new_install_prompt_erase": false,
+  "builds": [
+    {
+      "chipFamily": "ESP32-C3",
+      "ota": {
+        "path": "p1ep/c30dc588dc4f7ee393f6ad3f75fb626d3098e2c7/eth-dongle-pro-esp32c3.ota.bin",
+        "md5": "30c2641a6018a2f1ca5db339cb42cfbd",
+        "sha256": "35f9a93e41c81f1769c656501bb00ecd7fd4ea998cd8784b2153fee83888021e"
+      },
+      "parts": [
+        {
+          "path": "p1ep/c30dc588dc4f7ee393f6ad3f75fb626d3098e2c7/eth-dongle-pro-esp32c3.factory.bin",
+          "offset": 0,
+          "md5": "a0a05994eddb38722989b1cdd681237b",
+          "sha256": "c0dc7131d070a8946c5a048b3306a693c90eaa8f59b01762cd194e3ce492b6a9"
+        }
+      ]
+    }
+  ]
+}
