@@ -2,7 +2,7 @@ substitutions:
   device_name: p1-dongle-pro
   device_description: "P1 Dongle Pro (ESP32) module to read your smart meter"
   friendly_name: P1 Dongle Pro
-  prj_version: "25.02.01"
+  prj_version: "26.12.01"
 
 esphome:
   name: ${device_name}
@@ -17,8 +17,10 @@ esphome:
 esp32:
   board: esp32-c3-devkitm-1
   framework:
-    type: arduino
-
+    type: esp-idf
+    advanced:
+      flash_chip: generic
+      
 improv_serial:
   next_url: http://{{ip_address}}
 
@@ -65,6 +67,7 @@ uart:
     number: 10
     inverted: true
   baud_rate: 115200
+  rx_buffer_size: 1700
   
 dsmr:
   water_mbus_id: 2
