@@ -1,15 +1,24 @@
 {
-  "name": " : P1 Dongle Pro",
-  "version": "latest",
-  "new_install_prompt_erase": true,
+  "$schema": "https://esphome.github.io/esp-web-tools/manifest.schema.json",
+  "name": "smartstuff.p1_dongle_pro",
+  "version": "26.12.01",
+  "home_assistant_domain": "esphome",
+  "new_install_prompt_erase": false,
   "builds": [
     {
       "chipFamily": "ESP32-C3",
+      "ota": {
+        "path": "p1-dongle-pro/1455cb60224efb25c736da3a12524c95ce8e199c/p1-dongle-pro-esp32c3.ota.bin",
+        "md5": "438f3b0af74ece245aa56782cea00229",
+        "sha256": "58f8f20b6547b5ba4154fc95ad46779bf1aceb6dfd975bf5a36d4a66f25db921"
+      },
       "parts": [
-    	    {
-			  "path": "p1-dongle-pro-esp32/p1-dongle-pro-esp32.bin",
-			  "offset": 0
-			}
+        {
+          "path": "p1-dongle-pro/1455cb60224efb25c736da3a12524c95ce8e199c/p1-dongle-pro-esp32c3.factory.bin",
+          "offset": 0,
+          "md5": "c08123e3da7b162edc323be2aaf126a0",
+          "sha256": "b283dad96264a6e7c909b30936bf14b4c74b7cb9547182af8f463ef0cbaeaf96"
+        }
       ]
     }
   ]
